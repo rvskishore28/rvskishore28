@@ -1,0 +1,45 @@
+name: Update streak and snake
+
+on:
+  schedule:
+    - cron: "11 3 * * *" # daily, after the stats-cards workflow
+  push:
+    branches: [main]
+    paths: [".github/workflows/readme-extras.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-assets
+  cancel-in-progress: false
+
+jobs:
+  extras:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generate streak stats
+        uses: DenverCoder1/github-readme-streak-stats@v1
+        with:
+          options: user=${{ github.repository_owner }}&theme=transparent&hide_border=true&disable_animations=true&timezone=Asia/Kolkata
+          path: profile/streak.svg
+
+      - name: Generate contribution snake
+        uses: Platane/snk@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            profile/snake.svg
+            profile/snake-dark.svg?palette=github-dark
+
+      - name: Commit assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add profile/streak.svg profile/snake.svg profile/snake-dark.svg
+          git commit -m "Update streak and snake" || exit 0
+          git pull --rebase
+          git push
